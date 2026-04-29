@@ -16,5 +16,8 @@
   "bugs": {
     "url": "https://github.com/elsessor/Course_Shifting_Subsystem/issues"
   },
-  "homepage": "https://github.com/elsessor/Course_Shifting_Subsystem#readme"
+  "homepage": "https://github.com/elsessor/Course_Shifting_Subsystem#readme",
+  "dependencies": {
+    "@heroui/react": "^3.0.3"
+  }
 }

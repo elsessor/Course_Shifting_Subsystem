@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   color: #0f172a;
   background: #f4f7fb;
@@ -30,7 +32,7 @@ button {
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 308px 1fr;
+  grid-template-columns: 260px 1fr;
   align-items: start;
 }
 
@@ -139,8 +141,8 @@ button {
 }
 
 .main-content {
-  padding: 34px 34px 44px;
-  zoom: 0.85;
+  padding: 26px 26px 36px;
+  zoom: 1;
 }
 
 .page-header h2 {
@@ -159,7 +161,7 @@ button {
 .top-tabs {
   display: flex;
   gap: 42px;
-  margin: 38px 0 30px;
+  margin: 26px 0 22px;
   border-bottom: 1px solid #dbe3f0;
 }
 
@@ -366,8 +368,8 @@ button {
 
 .catalog-layout {
   display: grid;
-  grid-template-columns: 440px 1fr;
-  min-height: 760px;
+  grid-template-columns: 360px 1fr;
+  min-height: 680px;
   border: 1px solid #dbe5f1;
   border-radius: 18px;
   overflow: hidden;
@@ -377,10 +379,13 @@ button {
 .catalog-sidebar {
   border-right: 1px solid #dbe5f1;
   background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .catalog-sidebar-header {
-  padding: 26px 28px;
+  padding: 22px 22px;
   border-bottom: 1px solid #dbe5f1;
   display: grid;
   gap: 16px;
@@ -393,14 +398,19 @@ button {
 
 .catalog-list {
   display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .catalog-card {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid #e4ebf5;
+  width: auto;
+  margin: 0 14px;
+  border: 1px solid #e4ebf5;
+  border-radius: 16px;
   background: #fff;
-  padding: 22px 20px;
+  padding: 18px 18px;
   text-align: left;
   display: grid;
   gap: 10px;
@@ -474,13 +484,15 @@ button {
 .catalog-detail {
   background: #f8fbff;
   display: grid;
-  place-items: center;
-  padding: 28px;
+  place-items: start;
+  padding: 24px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .catalog-detail-card {
   width: 100%;
-  max-width: 820px;
+  max-width: 760px;
   display: grid;
   gap: 18px;
 }

@@ -8,6 +8,7 @@ import {
   User,
   UserCircle2
 } from "lucide-react";
+import { Button, Card, CardHeader, CardContent, CardFooter, Separator } from "@heroui/react";
 import {
   adminToken,
   checkEligibility,
@@ -307,29 +308,29 @@ export function App() {
 
         <div className="sidebar-group">
           <span className="sidebar-label">VIEW AS</span>
-          <button className={portalMode === "student" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("student")}>
+          <Button className={portalMode === "student" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("student")}>
             <User size={20} />
             <span>Student Portal</span>
-          </button>
-          <button className={portalMode === "admin" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("admin")}>
+          </Button>
+          <Button className={portalMode === "admin" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("admin")}>
             <ShieldCheck size={20} />
             <span>Admin Review</span>
-          </button>
+          </Button>
         </div>
 
         <div className="sidebar-group">
           <span className="sidebar-label">{portalMode === "student" ? "QUICK LINKS" : "ADMIN TOOLS"}</span>
           {portalMode === "student" ? (
             <>
-              <button className={studentTab === "eligibility" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</button>
-              <button className={studentTab === "application" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("application")}>Subject Equivalency</button>
-              <button className={studentTab === "catalog" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("catalog")}>Program Catalog</button>
+              <Button className={studentTab === "eligibility" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</Button>
+              <Button className={studentTab === "application" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("application")}>Subject Equivalency</Button>
+              <Button className={studentTab === "catalog" ? "link-row selected" : "link-row"} onClick={() => setStudentTab("catalog")}>Program Catalog</Button>
             </>
           ) : (
             <>
-              <button className={adminSection === "applications" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("applications")}>All Applications</button>
-              <button className={adminSection === "audit" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("audit")}>Audit Logs</button>
-              <button className={adminSection === "settings" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("settings")}>System Settings</button>
+              <Button className={adminSection === "applications" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("applications")}>All Applications</Button>
+              <Button className={adminSection === "audit" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("audit")}>Audit Logs</Button>
+              <Button className={adminSection === "settings" ? "link-row selected" : "link-row"} onClick={() => setAdminSection("settings")}>System Settings</Button>
             </>
           )}
         </div>
@@ -337,7 +338,7 @@ export function App() {
         <div className="profile-card">
           <div className="avatar">JD</div>
           <div>
-            <strong>Juan Dela Cruz</strong>
+            <strong>Hans San Miguel</strong>
             <span>{currentStudent.id}</span>
           </div>
         </div>
@@ -352,182 +353,195 @@ export function App() {
             </header>
 
             <div className="top-tabs">
-              <button className={studentTab === "applications" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("applications")}>My Applications</button>
-              <button className={studentTab === "application" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("application")}>New Application</button>
-              <button className={studentTab === "eligibility" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</button>
-              <button className={studentTab === "catalog" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("catalog")}>Program Catalog</button>
+              <Button className={studentTab === "applications" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("applications")}>My Applications</Button>
+              <Button className={studentTab === "application" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("application")}>New Application</Button>
+              <Button className={studentTab === "eligibility" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</Button>
+              <Button className={studentTab === "catalog" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("catalog")}>Program Catalog</Button>
             </div>
 
             {feedback && <div className="alert success">{feedback}</div>}
             {error && <div className="alert danger">{error}</div>}
 
             {studentTab === "eligibility" && (
-              <section className="panel">
-                <h3>Eligibility Checker</h3>
-                <p className="panel-copy">Check if you meet the requirements for course shifting before submitting your application.</p>
-
-                <label className="field-label">Select Target Program <span>*</span></label>
-                <select className="select-input" value={targetProgram} onChange={(event) => setTargetProgram(event.target.value)}>
-                  <option value="">Choose a program to check eligibility</option>
-                  {programs.map((program) => (
-                    <option key={program.code} value={program.code}>{program.label}</option>
-                  ))}
-                </select>
-
-                <button className="primary-button full-width" disabled={!targetProgram || eligibilityLoading} onClick={handleEligibilityCheck}>
-                  {eligibilityLoading ? "Checking..." : "Check Eligibility"}
-                </button>
-
-                <div className="info-box blue">
-                  <h4>What This Checker Does</h4>
-                  <ul>
-                    <li>Validates your GWA against the minimum requirement (2.5)</li>
-                    <li>Checks for failing grades in major subjects</li>
-                    <li>Verifies no outstanding financial obligations</li>
-                    <li>Confirms no active academic alerts</li>
-                    <li>Shows available slots in your target program</li>
-                  </ul>
-                </div>
-
-                {eligibility && (
-                  <div className="result-card">
-                    <div className="result-header">
-                      <strong>{eligibility.overall_eligible ? "Eligible to Apply" : "Needs Attention"}</strong>
-                      <span className={eligibility.overall_eligible ? "badge badge-green" : "badge badge-amber"}>
-                        {eligibility.overall_eligible ? "Ready" : "Review Checks"}
-                      </span>
-                    </div>
-                    <div className="criteria-list">
-                      <div><span>Minimum GWA ({eligibility.checks.minimum_gwa_required})</span><strong>{eligibility.checks.student_gwa}</strong></div>
-                      <div><span>No failing grades in major subjects</span><strong>{eligibility.checks.no_failing_major ? "Pass" : "Issue"}</strong></div>
-                      <div><span>No financial holds</span><strong>{eligibility.checks.no_financial_hold ? "Clear" : "Hold"}</strong></div>
-                      <div><span>No academic alerts</span><strong>{eligibility.checks.no_academic_alert ? "Clear" : "Alert"}</strong></div>
-                      <div><span>Available slots in target program</span><strong>{eligibility.checks.available_slots}</strong></div>
-                    </div>
+              <Card className="mb-6 mb-8 w-full p-6 border-none bg-white">
+                <CardHeader className="flex flex-col items-start gap-1 pb-4">
+                  <h3 className="text-2xl font-bold m-0">Eligibility Checker</h3>
+                  <p className="text-slate-500 m-0">Check if you meet the requirements for course shifting before submitting your application.</p>
+                </CardHeader>
+                <CardContent className="gap-6 pt-0">
+                  <div>
+                    <label className="field-label">Select Target Program <span>*</span></label>
+                    <select className="select-input" value={targetProgram} onChange={(event) => setTargetProgram(event.target.value)}>
+                      <option value="">Choose a program to check eligibility</option>
+                      {programs.map((program) => (
+                        <option key={program.code} value={program.code}>{program.label}</option>
+                      ))}
+                    </select>
                   </div>
-                )}
-              </section>
+
+                  <button className="primary-button full-width" disabled={!targetProgram || eligibilityLoading} onClick={handleEligibilityCheck}>
+                    {eligibilityLoading ? "Checking..." : "Check Eligibility"}
+                  </button>
+
+                  <div className="info-box blue">
+                    <h4>What This Checker Does</h4>
+                    <ul>
+                      <li>Validates your GWA against the minimum requirement (2.5)</li>
+                      <li>Checks for failing grades in major subjects</li>
+                      <li>Verifies no outstanding financial obligations</li>
+                      <li>Confirms no active academic alerts</li>
+                      <li>Shows available slots in your target program</li>
+                    </ul>
+                  </div>
+
+                  {eligibility && (
+                    <Card className="border border-slate-200 bg-slate-50 p-4 mt-6">
+                      <CardHeader className="flex justify-between pb-2">
+                        <strong className="text-lg">{eligibility.overall_eligible ? "Eligible to Apply" : "Needs Attention"}</strong>
+                        <span className={eligibility.overall_eligible ? "badge badge-green" : "badge badge-amber"}>
+                          {eligibility.overall_eligible ? "Ready" : "Review Checks"}
+                        </span>
+                      </CardHeader>
+                      <Separator />
+                      <CardContent className="pt-4 grid gap-3">
+                        <div className="flex justify-between"><span>Minimum GWA ({eligibility.checks.minimum_gwa_required})</span><strong>{eligibility.checks.student_gwa}</strong></div>
+                        <div className="flex justify-between"><span>No failing grades in major subjects</span><strong>{eligibility.checks.no_failing_major ? "Pass" : "Issue"}</strong></div>
+                        <div className="flex justify-between"><span>No financial holds</span><strong>{eligibility.checks.no_financial_hold ? "Clear" : "Hold"}</strong></div>
+                        <div className="flex justify-between"><span>No academic alerts</span><strong>{eligibility.checks.no_academic_alert ? "Clear" : "Alert"}</strong></div>
+                        <div className="flex justify-between"><span>Available slots in target program</span><strong>{eligibility.checks.available_slots}</strong></div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </CardContent>
+              </Card>
             )}
 
             {studentTab === "application" && (
-              <section className="panel">
-                <h3>Course Shifting Application</h3>
-                <p className="panel-copy">Please ensure all information is accurate. Your application will be reviewed based on your academic standing.</p>
-
-                <div className="two-column">
-                  <div>
-                    <label className="field-label">Current Program <span>*</span></label>
-                    <select
-                      className="select-input"
-                      value={applicationForm.current_program}
-                      onChange={(event) => setApplicationForm((previous) => ({ ...previous, current_program: event.target.value }))}
-                    >
-                      {programs.map((program) => (
-                        <option key={program.code} value={program.code}>{program.label}</option>
-                      ))}
-                    </select>
+              <Card className="mb-8 w-full p-6 border-none bg-white">
+                <CardHeader className="flex flex-col items-start gap-1 pb-4">
+                  <h3 className="text-2xl font-bold m-0">Course Shifting Application</h3>
+                  <p className="text-slate-500 m-0">Please ensure all information is accurate. Your application will be reviewed based on your academic standing.</p>
+                </CardHeader>
+                <CardContent className="gap-6 pt-0">
+                  <div className="two-column">
+                    <div>
+                      <label className="field-label">Current Program <span>*</span></label>
+                      <select
+                        className="select-input"
+                        value={applicationForm.current_program}
+                        onChange={(event) => setApplicationForm((previous) => ({ ...previous, current_program: event.target.value }))}
+                      >
+                        {programs.map((program) => (
+                          <option key={program.code} value={program.code}>{program.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="field-label">Target Program <span>*</span></label>
+                      <select
+                        className="select-input"
+                        value={applicationForm.target_program}
+                        onChange={(event) => setApplicationForm((previous) => ({ ...previous, target_program: event.target.value }))}
+                      >
+                        <option value="">Select target program</option>
+                        {programs.map((program) => (
+                          <option key={program.code} value={program.code}>{program.label}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label className="field-label">Target Program <span>*</span></label>
-                    <select
-                      className="select-input"
-                      value={applicationForm.target_program}
-                      onChange={(event) => setApplicationForm((previous) => ({ ...previous, target_program: event.target.value }))}
-                    >
-                      <option value="">Select target program</option>
-                      {programs.map((program) => (
-                        <option key={program.code} value={program.code}>{program.label}</option>
-                      ))}
-                    </select>
+
+                  <div className="info-box blue">
+                    <h4>Eligibility Requirements</h4>
+                    <ul>
+                      <li>Minimum GWA of 2.5 required</li>
+                      <li>No failing grades in major subjects</li>
+                      <li>No outstanding financial obligations</li>
+                      <li>Available slots in target program</li>
+                    </ul>
                   </div>
-                </div>
 
-                <div className="info-box blue">
-                  <h4>Eligibility Requirements</h4>
-                  <ul>
-                    <li>Minimum GWA of 2.5 required</li>
-                    <li>No failing grades in major subjects</li>
-                    <li>No outstanding financial obligations</li>
-                    <li>Available slots in target program</li>
-                  </ul>
-                </div>
+                  <div>
+                    <label className="field-label">Reason for Shifting <span>*</span></label>
+                    <textarea
+                      className="text-area"
+                      value={applicationForm.reason_for_shifting}
+                      onChange={(event) => setApplicationForm((previous) => ({ ...previous, reason_for_shifting: event.target.value }))}
+                    />
+                    <span className="helper-copy">Minimum 50 characters</span>
+                  </div>
 
-                <label className="field-label">Reason for Shifting <span>*</span></label>
-                <textarea
-                  className="text-area"
-                  value={applicationForm.reason_for_shifting}
-                  onChange={(event) => setApplicationForm((previous) => ({ ...previous, reason_for_shifting: event.target.value }))}
-                />
-                <span className="helper-copy">Minimum 50 characters</span>
-
-                <div className="info-box gold">
-                  <h4>Before You Submit</h4>
-                  <p>Your application will be automatically checked against your academic records, financial status, and program capacity. You will receive a notification once your application has been reviewed.</p>
-                </div>
-
-                <div className="action-row">
-                  <button
-                    className="primary-button"
-                    disabled={
-                      submitting ||
-                      !applicationForm.target_program ||
-                      applicationForm.reason_for_shifting.trim().length < 50
-                    }
-                    onClick={handleSubmitApplication}
-                  >
-                    {submitting ? "Submitting..." : "Submit Application"}
-                  </button>
-                  <button
-                    className="secondary-button"
-                    onClick={() =>
-                      setApplicationForm({
-                        current_program: currentStudent.currentProgram,
-                        target_program: "",
-                        reason_for_shifting: ""
-                      })
-                    }
-                  >
-                    Clear Form
-                  </button>
-                </div>
-              </section>
+                  <div className="info-box gold">
+                    <h4>Before You Submit</h4>
+                    <p>Your application will be automatically checked against your academic records, financial status, and program capacity. You will receive a notification once your application has been reviewed.</p>
+                  </div>
+                </CardContent>
+                <CardFooter className="pt-2">
+                  <div className="action-row w-full mt-0">
+                    <button
+                      className="primary-button"
+                      disabled={
+                        submitting ||
+                        !applicationForm.target_program ||
+                        applicationForm.reason_for_shifting.trim().length < 50
+                      }
+                      onClick={handleSubmitApplication}
+                    >
+                      {submitting ? "Submitting..." : "Submit Application"}
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() =>
+                        setApplicationForm({
+                          current_program: currentStudent.currentProgram,
+                          target_program: "",
+                          reason_for_shifting: ""
+                        })
+                      }
+                    >
+                      Clear Form
+                    </button>
+                  </div>
+                </CardFooter>
+              </Card>
             )}
 
             {studentTab === "applications" && (
               <section className="application-stack">
                 {studentApplications.length === 0 ? (
-                  <div className="panel"><p className="panel-copy">No applications submitted yet.</p></div>
+                  <Card className="w-full p-6 border-none bg-white"><p className="text-slate-500 text-lg m-0">No applications submitted yet.</p></Card>
                 ) : (
                   studentApplications.map((application) => (
-                    <article key={application.application_id} className="application-card">
-                      <div className="application-head">
+                    <Card key={application.application_id} className="p-6 border-none bg-white mb-5 w-full">
+                      <CardHeader className="flex justify-between items-start gap-4 pb-0">
                         <div>
-                          <p className="application-id">Application ID: {application.application_id}</p>
-                          <h4>{application.current_program} {"->"} {application.target_program}</h4>
+                          <p className="text-slate-500 text-base m-0 mb-1">Application ID: {application.application_id}</p>
+                          <h4 className="text-xl font-bold m-0">{application.current_program} {"->"} {application.target_program}</h4>
                         </div>
                         <span className={statusClass(application.status)}>{statusLabel(application.status)}</span>
-                      </div>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <div className="meta-grid">
+                          <div><span>Submitted</span><strong>{formatDate(application.submitted_at)}</strong></div>
+                          <div><span>GWA</span><strong>{application.gwa ?? "--"}</strong></div>
+                          <div><span>Units Completed</span><strong>{application.units_completed ?? "--"}</strong></div>
+                        </div>
 
-                      <div className="meta-grid">
-                        <div><span>Submitted</span><strong>{formatDate(application.submitted_at)}</strong></div>
-                        <div><span>GWA</span><strong>{application.gwa ?? "--"}</strong></div>
-                        <div><span>Units Completed</span><strong>{application.units_completed ?? "--"}</strong></div>
-                      </div>
+                        {application.status === "waitlisted" && (
+                          <>
+                            <div className="inline-note warning"><FileClock size={18} /> Waitlist Position: #{application.waitlist_position ?? "-"}</div>
+                            <div className="inline-note neutral">No slots currently available in target program</div>
+                          </>
+                        )}
 
-                      {application.status === "waitlisted" && (
-                        <>
-                          <div className="inline-note warning"><FileClock size={18} /> Waitlist Position: #{application.waitlist_position ?? "-"}</div>
-                          <div className="inline-note neutral">No slots currently available in target program</div>
-                        </>
-                      )}
-
-                      {application.status === "awaiting_data" && (
-                        <>
-                          <div className="inline-note purple"><ClipboardCheck size={18} /> Waiting for SRM service</div>
-                          <div className="inline-note neutral">Application queued: waiting for SRM to become available</div>
-                        </>
-                      )}
-                    </article>
+                        {application.status === "awaiting_data" && (
+                          <>
+                            <div className="inline-note purple"><ClipboardCheck size={18} /> Waiting for SRM service</div>
+                            <div className="inline-note neutral">Application queued: waiting for SRM to become available</div>
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
                   ))
                 )}
               </section>
@@ -584,36 +598,38 @@ export function App() {
 
                 <div className="catalog-detail">
                   {selectedCatalogProgram ? (
-                    <div className="catalog-detail-card">
-                      <div className="catalog-detail-header">
+                    <Card className="w-full max-w-[820px] p-8 border border-slate-200">
+                      <CardHeader className="flex justify-between items-start pb-4">
                         <div>
-                          <h3>{selectedCatalogProgram.code}</h3>
-                          <p>{selectedCatalogProgram.title}</p>
+                          <h3 className="text-3xl font-bold m-0 mb-2">{selectedCatalogProgram.code}</h3>
+                          <p className="text-slate-500 text-lg m-0">{selectedCatalogProgram.title}</p>
                         </div>
                         <span className={selectedCatalogProgram.slots === 0 ? "slot-badge none" : selectedCatalogProgram.slots <= 5 ? "slot-badge low" : "slot-badge open"}>
                           {selectedCatalogProgram.slots === 0 ? "No Slots Available" : `${selectedCatalogProgram.slots} Slots Available`}
                         </span>
-                      </div>
+                      </CardHeader>
+                      <Separator />
+                      <CardContent className="pt-6 gap-6">
+                        <div className="flex gap-10">
+                          <div><span className="block text-slate-500 mb-1 text-sm">Department</span><strong className="text-lg">{selectedCatalogProgram.department}</strong></div>
+                          <div><span className="block text-slate-500 mb-1 text-sm">Total Units</span><strong className="text-lg">{selectedCatalogProgram.units}</strong></div>
+                        </div>
 
-                      <div className="catalog-stat-grid">
-                        <div><span>Department</span><strong>{selectedCatalogProgram.department}</strong></div>
-                        <div><span>Total Units</span><strong>{selectedCatalogProgram.units}</strong></div>
-                      </div>
+                        <div className="detail-box border-none shadow-none p-0 mt-4">
+                          <h4 className="text-lg font-bold mb-3">Program Overview</h4>
+                          <p className="text-slate-700">{selectedCatalogProgram.description}</p>
+                        </div>
 
-                      <div className="detail-box">
-                        <h4>Program Overview</h4>
-                        <p>{selectedCatalogProgram.description}</p>
-                      </div>
-
-                      <div className="detail-box">
-                        <h4>Academic Highlights</h4>
-                        <ul className="catalog-highlights">
-                          {selectedCatalogProgram.highlights.map((highlight) => (
-                            <li key={highlight}>{highlight}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
+                        <div className="detail-box border-none shadow-none p-0 mt-2">
+                          <h4 className="text-lg font-bold mb-3">Academic Highlights</h4>
+                          <ul className="catalog-highlights">
+                            {selectedCatalogProgram.highlights.map((highlight) => (
+                              <li key={highlight}>{highlight}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </CardContent>
+                    </Card>
                   ) : (
                     <div className="catalog-placeholder">
                       <div className="catalog-placeholder-icon">Book</div>
@@ -740,11 +756,11 @@ export function App() {
                       <div className="detail-box">
                         <h3>Eligibility Check</h3>
                         <div className="check-list">
-                          <div><span>Minimum GWA (2.5 required)</span><span className="check-pass">OK</span></div>
-                          <div><span>No failing grades in major subjects</span><span className="check-pass">OK</span></div>
-                          <div><span>No financial holds</span><span className="check-pass">OK</span></div>
-                          <div><span>No academic alerts</span><span className="check-pass">OK</span></div>
-                          <div><span>Available slots in target program</span><span className="check-pass">OK</span></div>
+                          <div><span>Minimum GWA (2.5 required)</span><span className="check-pass">Eligible</span></div>
+                          <div><span>No failing grades in major subjects</span><span className="check-pass">Eligible</span></div>
+                          <div><span>No financial holds</span><span className="check-pass">Eligible</span></div>
+                          <div><span>No academic alerts</span><span className="check-pass">Eligible</span></div>
+                          <div><span>Available slots in target program</span><span className="check-pass">Eligible</span></div>
                         </div>
                       </div>
 
