@@ -22,6 +22,7 @@ import {
   submitApplication
 } from "./api";
 import { adminUser, currentStudent, programCatalog, programs } from "./data";
+import { io as createSocket } from "socket.io-client";
 import type {
   AdminSection,
   AuditLogEntry,
@@ -45,6 +46,10 @@ function formatDateTime(value: string) {
     hour: "numeric",
     minute: "2-digit"
   });
+}
+
+function hoursSince(value: string) {
+  return Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / (1000 * 60 * 60)));
 }
 
 function statusLabel(status: ShiftApplication["status"]) {
@@ -91,6 +96,9 @@ function portalModeFromPath(pathname: string): PortalMode {
   return "student";
 }
 
+// Socket.IO setup (outside component to avoid multiple connections)
+const socket = createSocket(import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000");
+
 export function App() {
   const [portalMode, setPortalMode] = useState<PortalMode>(() => {
     if (typeof window === "undefined") {
@@ -106,6 +114,7 @@ export function App() {
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [studentApplications, setStudentApplications] = useState<ShiftApplication[]>([]);
   const [adminApplications, setAdminApplications] = useState<ShiftApplication[]>([]);
+  const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
   const [selectedApplication, setSelectedApplication] = useState<ShiftApplication | null>(null);
   const [equivalency, setEquivalency] = useState<SubjectEquivalency | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -120,6 +129,8 @@ export function App() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDecision, setPendingDecision] = useState<"approved" | "rejected" | null>(null);
+  const [decisionSubmitting, setDecisionSubmitting] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogDepartment, setCatalogDepartment] = useState("All Departments");
   const [selectedCatalogProgram, setSelectedCatalogProgram] = useState<ProgramCatalogItem | null>(programCatalog[0] ?? null);
@@ -184,10 +195,28 @@ export function App() {
   }, [portalMode, adminSection]);
 
   useEffect(() => {
-    if (portalMode === "admin" && adminApplications.length > 0 && !selectedApplication) {
+    const interval = window.setInterval(() => {
+      if (portalMode === "student") {
+        void fetchStudentApplications();
+        return;
+      }
+
+      void fetchAdminApplications();
+      void fetchAllAdminAuditLogs();
+
+      if (selectedApplicationId) {
+        void openAdminApplication(selectedApplicationId);
+      }
+    }, 5000);
+
+    return () => window.clearInterval(interval);
+  }, [portalMode, adminSection, selectedApplicationId]);
+
+  useEffect(() => {
+    if (portalMode === "admin" && adminApplications.length > 0 && !selectedApplicationId) {
       void openAdminApplication(adminApplications[0].application_id);
     }
-  }, [portalMode, adminApplications, selectedApplication]);
+  }, [portalMode, adminApplications, selectedApplicationId]);
 
   useEffect(() => {
     if (filteredCatalogPrograms.length === 0) {
@@ -219,18 +248,28 @@ export function App() {
     try {
       const response = await fetchApplications({}, adminAuthToken);
       setAdminApplications(response.data);
-      if (response.data.length > 0) {
-        setSelectedApplication((current) => {
-          if (!current) {
-            return response.data[0];
-          }
+      if (response.data.length === 0) {
+        setSelectedApplicationId(null);
+        setSelectedApplication(null);
+        return;
+      }
 
-          const refreshedCurrent = response.data.find(
-            (application) => application.application_id === current.application_id
-          );
+      setSelectedApplicationId((current) => {
+        if (!current) {
+          return response.data[0].application_id;
+        }
 
-          return refreshedCurrent ?? response.data[0];
-        });
+        const stillExists = response.data.some((application) => application.application_id === current);
+        return stillExists ? current : response.data[0].application_id;
+      });
+
+      if (selectedApplicationId) {
+        const matchingApplication = response.data.find(
+          (application) => application.application_id === selectedApplicationId
+        );
+        if (matchingApplication) {
+          setSelectedApplication(matchingApplication);
+        }
       }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Failed to load admin applications.");
@@ -297,6 +336,7 @@ export function App() {
 
   async function openAdminApplication(applicationId: string) {
     setError(null);
+    setSelectedApplicationId(applicationId);
     try {
       const [application, equivalencyResponse, auditResponse] = await Promise.all([
         fetchApplication(applicationId, adminAuthToken),
@@ -320,6 +360,7 @@ export function App() {
 
     setError(null);
     setFeedback(null);
+    setDecisionSubmitting(true);
 
     try {
       const updated = await reviewApplication(selectedApplication.application_id, decision, remarks, adminAuthToken);
@@ -329,8 +370,11 @@ export function App() {
       await fetchAdminApplications();
       await fetchAllAdminAuditLogs();
       await openAdminApplication(updated.application_id);
+      setPendingDecision(null);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Failed to submit review.");
+    } finally {
+      setDecisionSubmitting(false);
     }
   }
 
@@ -348,6 +392,57 @@ export function App() {
   }
 
   const adminList = adminApplications.filter((application) => application.status === "under_review" || application.status === "waitlisted" || application.status === "awaiting_data");
+  const sortedAdminApplications = [...adminApplications].sort(
+    (first, second) => new Date(second.submitted_at).getTime() - new Date(first.submitted_at).getTime()
+  );
+  const latestSlaEvent = auditLogs
+    .filter((entry) => entry.action === "WORKFLOW_SLA_REMINDER" || entry.action === "WORKFLOW_SLA_ESCALATED")
+    .sort((first, second) => new Date(second.timestamp).getTime() - new Date(first.timestamp).getTime())[0];
+  const eligibilityRows = selectedApplication
+    ? [
+        {
+          label: "Minimum GWA (2.5 required)",
+          passed: (selectedApplication.gwa ?? 99) <= 2.5,
+          status: (selectedApplication.gwa ?? 99) <= 2.5 ? "Eligible" : "Not Eligible"
+        },
+        {
+          label: "No failing grades in major subjects",
+          passed: !selectedApplication.has_failing_major,
+          status: !selectedApplication.has_failing_major ? "Eligible" : "Has Failing Grade"
+        },
+        {
+          label: "No financial holds",
+          passed: !selectedApplication.has_financial_hold,
+          status: !selectedApplication.has_financial_hold ? "Eligible" : "On Hold"
+        },
+        {
+          label: "No academic alerts",
+          passed: !selectedApplication.has_academic_alert,
+          status: !selectedApplication.has_academic_alert ? "Eligible" : "Alert Active"
+        },
+        {
+          label: "Available slots in target program",
+          passed: selectedApplication.slot_available,
+          status: selectedApplication.slot_available ? "Eligible" : "No Slots"
+        }
+      ]
+    : [];
+
+  useEffect(() => {
+    // Real-time updates for admin applications
+    if (portalMode === "admin" && adminSection === "applications") {
+      const handler = () => {
+        fetchAdminApplications();
+        if (selectedApplicationId) {
+          openAdminApplication(selectedApplicationId);
+        }
+      };
+      socket.on("applications_updated", handler);
+      return () => {
+        socket.off("applications_updated", handler);
+      };
+    }
+  }, [portalMode, adminSection, selectedApplicationId]);
 
   return (
     <div className="app-shell">
@@ -707,8 +802,9 @@ export function App() {
                   {allAuditLogs.map((entry) => (
                     <button
                       key={entry.id}
-                      className={selectedApplication?.application_id === entry.application_id ? "admin-item active" : "admin-item"}
+                      className={selectedApplicationId === entry.application_id ? "admin-item active" : "admin-item"}
                       onClick={() => void openAdminApplication(entry.application_id)}
+                      type="button"
                     >
                       <strong>{entry.action}</strong>
                       <span>{entry.application_id}</span>
@@ -746,14 +842,15 @@ export function App() {
               <>
                 <section className="admin-list">
                   <div className="admin-list-header">
-                    <h3>Pending Applications</h3>
-                    <p>{adminList.length} awaiting review</p>
+                    <h3>All Applications</h3>
+                    <p>{sortedAdminApplications.length} loaded from database</p>
                   </div>
-                  {adminList.map((application) => (
+                  {sortedAdminApplications.map((application) => (
                     <button
                       key={application.application_id}
-                      className={selectedApplication?.application_id === application.application_id ? "admin-item active" : "admin-item"}
+                      className={selectedApplicationId === application.application_id ? "admin-item active" : "admin-item"}
                       onClick={() => void openAdminApplication(application.application_id)}
+                      type="button"
                     >
                       <strong>{application.student_name}</strong>
                       <span>{application.current_program} {"->"} {application.target_program}</span>
@@ -765,21 +862,45 @@ export function App() {
                 <section className="admin-detail">
                   {selectedApplication ? (
                     <>
-                      <div className="warning-banner">
-                        <div className="warning-icon"><FileClock size={20} /></div>
-                        <div className="warning-content">
-                          <div className="warning-top">
-                            <strong>SLA Breach Warning - Application {selectedApplication.application_id}</strong>
-                            <span className="badge badge-amber">WARNING</span>
+                      {latestSlaEvent && (
+                        <div className="warning-banner">
+                          <div className="warning-icon"><FileClock size={20} /></div>
+                          <div className="warning-content">
+                            <div className="warning-top">
+                              <strong>
+                                {latestSlaEvent.action === "WORKFLOW_SLA_ESCALATED" ? "SLA Escalated" : "SLA Breach Warning"} - Application {selectedApplication.application_id}
+                              </strong>
+                              <span className="badge badge-amber">WARNING</span>
+                            </div>
+                            <div className="warning-grid">
+                              <div>
+                                <span>Hours Pending</span>
+                                <strong>
+                                  {typeof latestSlaEvent.details.hours_since_assignment === "number"
+                                    ? `${Math.floor(latestSlaEvent.details.hours_since_assignment)} hours`
+                                    : `${hoursSince(selectedApplication.submitted_at)} hours`}
+                                </strong>
+                              </div>
+                              <div>
+                                <span>Assigned To</span>
+                                <strong>
+                                  {typeof latestSlaEvent.details.assigned_reviewer === "string"
+                                    ? latestSlaEvent.details.assigned_reviewer
+                                    : selectedApplication.reviewed_by ?? "Unassigned"}
+                                </strong>
+                              </div>
+                            </div>
+                            <div className="warning-message">
+                              {typeof latestSlaEvent.details.action_taken === "string"
+                                ? latestSlaEvent.details.action_taken
+                                : latestSlaEvent.action === "WORKFLOW_SLA_ESCALATED"
+                                  ? "Application was escalated based on SLA timing."
+                                  : "Reminder notification was sent to the assigned reviewer."}
+                            </div>
+                            <small>{formatDateTime(latestSlaEvent.timestamp)}</small>
                           </div>
-                          <div className="warning-grid">
-                            <div><span>Hours Pending</span><strong>48 hours</strong></div>
-                            <div><span>Assigned To</span><strong>dept_head_01</strong></div>
-                          </div>
-                          <div className="warning-message">Reminder notification sent to assigned reviewer via U-ANAS. Escalation scheduled at 72 hours to registrar_admin.</div>
-                          <small>{formatDate(selectedApplication.submitted_at)}, 4:30:00 PM</small>
                         </div>
-                      </div>
+                      )}
 
                       <div className="detail-header">
                         <div>
@@ -810,11 +931,12 @@ export function App() {
                       <div className="detail-box">
                         <h3>Eligibility Check</h3>
                         <div className="check-list">
-                          <div><span>Minimum GWA (2.5 required)</span><span className="check-pass">Eligible</span></div>
-                          <div><span>No failing grades in major subjects</span><span className="check-pass">Eligible</span></div>
-                          <div><span>No financial holds</span><span className="check-pass">Eligible</span></div>
-                          <div><span>No academic alerts</span><span className="check-pass">Eligible</span></div>
-                          <div><span>Available slots in target program</span><span className="check-pass">Eligible</span></div>
+                          {eligibilityRows.map((row) => (
+                            <div key={row.label}>
+                              <span>{row.label}</span>
+                              <span className={row.passed ? "check-pass" : "check-fail"}>{row.status}</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -849,14 +971,18 @@ export function App() {
                         </div>
                       )}
 
-                      <div className="detail-box">
-                        <h3>Reviewer Remarks</h3>
-                        <textarea className="text-area" placeholder="Add notes or conditions for this application..." value={remarks} onChange={(event) => setRemarks(event.target.value)} />
-                        <div className="action-row">
-                          <button className="primary-button" onClick={() => void handleDecision("approved")}>Approve Application</button>
-                          <button className="danger-button" onClick={() => void handleDecision("rejected")}>Reject Application</button>
+                        <div className="detail-box">
+                          <h3>Reviewer Remarks</h3>
+                          <textarea className="text-area" placeholder="Add notes or conditions for this application..." value={remarks} onChange={(event) => setRemarks(event.target.value)} />
+                          <div className="action-row">
+                            <button className="primary-button" disabled={decisionSubmitting} onClick={() => setPendingDecision("approved")}>
+                              {decisionSubmitting && pendingDecision === "approved" ? "Approving..." : "Approve Application"}
+                            </button>
+                            <button className="danger-button" disabled={decisionSubmitting} onClick={() => setPendingDecision("rejected")}>
+                              {decisionSubmitting && pendingDecision === "rejected" ? "Rejecting..." : "Reject Application"}
+                            </button>
+                          </div>
                         </div>
-                      </div>
                     </>
                   ) : (
                     <div className="panel"><p className="panel-copy">Select an application to review.</p></div>
@@ -867,6 +993,39 @@ export function App() {
           </div>
         )}
       </main>
+
+      {pendingDecision && selectedApplication && (
+        <div className="modal-backdrop" onClick={() => !decisionSubmitting && setPendingDecision(null)}>
+          <div className="confirm-modal" onClick={(event) => event.stopPropagation()}>
+            <h3>{pendingDecision === "approved" ? "Confirm Approval" : "Confirm Rejection"}</h3>
+            <p>
+              You are about to {pendingDecision === "approved" ? "approve" : "reject"} application{" "}
+              <strong>{selectedApplication.application_id}</strong> for{" "}
+              <strong>{selectedApplication.student_name}</strong>.
+            </p>
+            <div className="confirm-summary">
+              <div><span>Program Shift</span><strong>{selectedApplication.current_program} {"->"} {selectedApplication.target_program}</strong></div>
+              <div><span>Remarks</span><strong>{remarks.trim() || "No remarks added"}</strong></div>
+            </div>
+            <div className="action-row">
+              <button className="secondary-button" disabled={decisionSubmitting} onClick={() => setPendingDecision(null)}>Cancel</button>
+              <button
+                className={pendingDecision === "approved" ? "primary-button" : "danger-button"}
+                disabled={decisionSubmitting}
+                onClick={() => void handleDecision(pendingDecision)}
+              >
+                {decisionSubmitting
+                  ? pendingDecision === "approved"
+                    ? "Approving..."
+                    : "Rejecting..."
+                  : pendingDecision === "approved"
+                    ? "Confirm Approval"
+                    : "Confirm Rejection"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

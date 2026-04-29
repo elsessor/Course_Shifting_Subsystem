@@ -268,6 +268,12 @@ button {
   cursor: not-allowed;
 }
 
+.secondary-button:disabled,
+.danger-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .secondary-button {
   background: #fff;
   border-color: #d5deea;
@@ -552,6 +558,52 @@ button {
   color: #71819c;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.confirm-modal {
+  width: min(100%, 560px);
+  background: #fff;
+  border: 1px solid #dbe5f1;
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+}
+
+.confirm-modal h3 {
+  margin: 0 0 12px;
+  font-size: 28px;
+}
+
+.confirm-modal p {
+  margin: 0;
+  color: #475569;
+  font-size: 17px;
+}
+
+.confirm-summary {
+  margin-top: 22px;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.confirm-summary span {
+  display: block;
+  color: #71819c;
+  margin-bottom: 4px;
+}
+
 .application-card {
   padding: 30px;
 }
@@ -825,8 +877,16 @@ button {
 
 .check-pass {
   color: #16a34a;
-  font-size: 26px;
-  line-height: 1;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.check-fail {
+  color: #dc2626;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
 }
 
 .equivalency-grid,

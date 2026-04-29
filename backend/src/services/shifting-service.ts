@@ -1,4 +1,5 @@
 import { env } from "../config/env.js";
+import { io } from "../server.js";
 import type {
   ApplicationStatus,
   AuditLogEntry,
@@ -58,6 +59,13 @@ export class ShiftingService {
     let slots;
     let curriculum;
     let finance;
+
+    // After successful creation, emit event
+    // (actual DB write is likely in repository, but we emit here after logic)
+    setTimeout(() => {
+      io.emit("applications_updated");
+    }, 0);
+
 
     try {
       [profile, alerts, slots, curriculum, finance] = await Promise.all([
@@ -339,6 +347,10 @@ export class ShiftingService {
       remarks: review.remarks ?? null
     });
 
+    // Emit real-time update event
+    setTimeout(() => {
+      io.emit("applications_updated");
+    }, 0);
     return application;
   }
 

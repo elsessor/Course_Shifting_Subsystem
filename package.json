@@ -18,6 +18,8 @@
   },
   "homepage": "https://github.com/elsessor/Course_Shifting_Subsystem#readme",
   "dependencies": {
-    "@heroui/react": "^3.0.3"
+    "@heroui/react": "^3.0.3",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3"
   }
 }
