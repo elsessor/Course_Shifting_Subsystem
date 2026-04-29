@@ -1,4 +1,4 @@
-import type { ProgramCatalogItem } from "./types";
+import type { ProgramCatalogItem } from "../types";
 
 export const programs = [
   { code: "BSIT", label: "BSIT - BS Information Technology" },
@@ -84,4 +84,10 @@ export const adminUser = {
   id: "dept_head_01",
   name: "Department Head",
   role: "department_head"
+};
+
+// Get current user role - change this to "admin" to test admin portal
+export const getCurrentUserRole = (): "student" | "admin" => {
+  const role = localStorage.getItem("userRole") || "student";
+  return role as "student" | "admin";
 };

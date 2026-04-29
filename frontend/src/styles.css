@@ -29,17 +29,25 @@ button {
 
 .app-shell {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 308px 1fr;
 }
 
 .sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 308px;
+  height: 100vh;
   background: #1b1d34;
   color: #fff;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+.main-content {
+  margin-left: 308px;
 }
 
 .brand-block {
