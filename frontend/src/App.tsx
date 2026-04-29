@@ -351,12 +351,12 @@ export function App() {
               <p>Submit and track your program transfer applications</p>
             </header>
 
-              <div className="top-tabs">
-                <button className={studentTab === "eligibility" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</button>
-                <button className={studentTab === "application" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("application")}>New Application</button>
-                <button className={studentTab === "applications" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("applications")}>My Applications</button>
-                <button className={studentTab === "catalog" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("catalog")}>Program Catalog</button>
-              </div>
+            <div className="top-tabs">
+              <button className={studentTab === "applications" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("applications")}>My Applications</button>
+              <button className={studentTab === "application" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("application")}>New Application</button>
+              <button className={studentTab === "eligibility" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("eligibility")}>Eligibility Checker</button>
+              <button className={studentTab === "catalog" ? "top-tab active" : "top-tab"} onClick={() => setStudentTab("catalog")}>Program Catalog</button>
+            </div>
 
             {feedback && <div className="alert success">{feedback}</div>}
             {error && <div className="alert danger">{error}</div>}
