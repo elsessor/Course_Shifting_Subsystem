@@ -83,8 +83,22 @@ function statusClass(status: ShiftApplication["status"]) {
   }
 }
 
+function portalModeFromPath(pathname: string): PortalMode {
+  if (pathname.startsWith("/admin")) {
+    return "admin";
+  }
+
+  return "student";
+}
+
 export function App() {
-  const [portalMode, setPortalMode] = useState<PortalMode>("student");
+  const [portalMode, setPortalMode] = useState<PortalMode>(() => {
+    if (typeof window === "undefined") {
+      return "student";
+    }
+
+    return portalModeFromPath(window.location.pathname);
+  });
   const [studentTab, setStudentTab] = useState<StudentTab>("eligibility");
   const [adminSection, setAdminSection] = useState<AdminSection>("applications");
   const [targetProgram, setTargetProgram] = useState("");
@@ -137,6 +151,30 @@ export function App() {
     fetchStudentApplications();
     fetchAdminApplications();
     fetchAllAdminAuditLogs();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const pathname = window.location.pathname;
+    if (!pathname.startsWith("/student") && !pathname.startsWith("/admin")) {
+      window.history.replaceState({}, "", "/student");
+      setPortalMode("student");
+      return;
+    }
+
+    setPortalMode(portalModeFromPath(pathname));
+
+    const handleLocationChange = () => {
+      setPortalMode(portalModeFromPath(window.location.pathname));
+    };
+
+    window.addEventListener("popstate", handleLocationChange);
+    return () => {
+      window.removeEventListener("popstate", handleLocationChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -296,6 +334,19 @@ export function App() {
     }
   }
 
+  function navigatePortal(mode: PortalMode) {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const nextPath = mode === "admin" ? "/admin" : "/student";
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+
+    setPortalMode(mode);
+  }
+
   const adminList = adminApplications.filter((application) => application.status === "under_review" || application.status === "waitlisted" || application.status === "awaiting_data");
 
   return (
@@ -308,14 +359,17 @@ export function App() {
 
         <div className="sidebar-group">
           <span className="sidebar-label">VIEW AS</span>
-          <Button className={portalMode === "student" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("student")}>
-            <User size={20} />
-            <span>Student Portal</span>
-          </Button>
-          <Button className={portalMode === "admin" ? "nav-button active" : "nav-button"} onClick={() => setPortalMode("admin")}>
-            <ShieldCheck size={20} />
-            <span>Admin Review</span>
-          </Button>
+          {portalMode === "student" ? (
+            <Button className="nav-button active" onClick={() => navigatePortal("student")}>
+              <User size={20} />
+              <span>Student Portal</span>
+            </Button>
+          ) : (
+            <Button className="nav-button active" onClick={() => navigatePortal("admin")}>
+              <ShieldCheck size={20} />
+              <span>Admin Review</span>
+            </Button>
+          )}
         </div>
 
         <div className="sidebar-group">
